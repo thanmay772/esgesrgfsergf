@@ -1,0 +1,429 @@
+import React, { useState, useEffect, useMemo } from 'react';
+import { 
+  User, 
+  Lock, 
+  School, 
+  Mail, 
+  ShieldCheck, 
+  MessageCircle, 
+  Send, 
+  Image as ImageIcon, 
+  CheckCircle, 
+  XCircle, 
+  Clock, 
+  MoreVertical, 
+  Settings, 
+  Plus, 
+  Trash2,
+  LogOut,
+  ChevronRight,
+  Filter,
+  Search,
+  Ban
+} from 'lucide-react';
+
+/**
+ * WRITO - Liquid Glass Design System Components
+ */
+
+const GlassCard = ({ children, className = "", onClick }) => (
+  <div 
+    onClick={onClick}
+    className={`bg-white/10 backdrop-blur-xl border border-white/20 rounded-3xl shadow-2xl transition-all duration-300 ${className}`}
+  >
+    {children}
+  </div>
+);
+
+const GlassInput = ({ icon: Icon, label, ...props }) => (
+  <div className="flex flex-col gap-2 w-full">
+    {label && <label className="text-white/70 text-sm ml-2 font-medium">{label}</label>}
+    <div className="relative group">
+      <div className="absolute left-4 top-1/2 -translate-y-1/2 text-white/50 group-focus-within:text-indigo-300 transition-colors">
+        {Icon && <Icon size={18} />}
+      </div>
+      <input 
+        {...props}
+        className="w-full bg-white/5 border border-white/10 rounded-2xl py-3 pl-12 pr-4 text-white placeholder:text-white/30 focus:outline-none focus:ring-2 focus:ring-indigo-500/50 focus:border-indigo-500/50 transition-all backdrop-blur-sm"
+      />
+    </div>
+  </div>
+);
+
+const PrimaryButton = ({ children, onClick, loading, className = "", variant = "primary" }) => {
+  const variants = {
+    primary: "bg-indigo-600 hover:bg-indigo-500 text-white shadow-indigo-500/20",
+    secondary: "bg-white/10 hover:bg-white/20 text-white border border-white/20",
+    danger: "bg-rose-600 hover:bg-rose-500 text-white shadow-rose-500/20"
+  };
+
+  return (
+    <button 
+      onClick={onClick}
+      disabled={loading}
+      className={`px-6 py-3 rounded-2xl font-semibold transition-all active:scale-95 disabled:opacity-50 flex items-center justify-center gap-2 shadow-lg ${variants[variant]} ${className}`}
+    >
+      {loading ? <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" /> : children}
+    </button>
+  );
+};
+
+/**
+ * APP MAIN LOGIC
+ */
+
+export default function App() {
+  const [view, setView] = useState('landing'); // landing, auth, policy, dashboard, chat, admin
+  const [role, setRole] = useState('student');
+  const [isLogin, setIsLogin] = useState(true);
+  const [user, setUser] = useState(null);
+  const [error, setError] = useState('');
+  const [schools, setSchools] = useState(['Indian Institute of Technology', 'Delhi Public School', 'Stanford University', 'National University of Singapore']);
+  const [appLogo, setAppLogo] = useState('https://img.icons8.com/fluency/96/hand-with-pen.png');
+  const [searchTerm, setSearchTerm] = useState('');
+
+  // Mock Data
+  const [writers, setWriters] = useState([
+    { id: 1, name: "Arjun Sharma", school: "Indian Institute of Technology", price: 25, rating: 4.8, samples: ["Sample 1"], bio: "Calligraphy specialist." },
+    { id: 2, name: "Sarah Jenkins", school: "Stanford University", price: 40, rating: 5.0, samples: ["Sample 2"], bio: "Very fast delivery." },
+    { id: 3, name: "Li Wei", school: "National University of Singapore", price: 15, rating: 4.5, samples: ["Sample 3"], bio: "Neat cursive handwriting." }
+  ]);
+
+  const [requests, setRequests] = useState([
+    { id: 101, studentId: 1, writerId: 1, topic: "Physics Notes Ch 4", status: "pending", date: "2023-10-25" }
+  ]);
+
+  // Auth Handlers
+  const handleAuth = (e) => {
+    e.preventDefault();
+    setError('');
+    const email = e.target.email?.value;
+    const password = e.target.password?.value;
+    
+    // Admin Check with password requirement
+    if (email === "thanmaysatheesh56@gmail.com") {
+      if (password === "hlt@123") {
+        setUser({ id: 0, username: "Admin", email, role: 'admin', policyAccepted: true });
+        setView('admin');
+        return;
+      } else {
+        setError('Invalid admin credentials.');
+        return;
+      }
+    }
+
+    // Mock Login for standard users
+    const mockUser = {
+      id: Math.floor(Math.random() * 1000),
+      username: e.target.username?.value || "Student_User",
+      email: email,
+      school: e.target.school?.value || schools[0],
+      role: role,
+      policyAccepted: false
+    };
+    setUser(mockUser);
+    setView('policy');
+  };
+
+  const acceptPolicy = () => {
+    setUser({ ...user, policyAccepted: true });
+    setView('dashboard');
+  };
+
+  const logout = () => {
+    setUser(null);
+    setError('');
+    setView('landing');
+  };
+
+  /**
+   * VIEW COMPONENTS
+   */
+
+  const LandingView = () => (
+    <div className="min-h-screen flex flex-col items-center justify-center p-6 text-center">
+      <div className="mb-8 animate-bounce-slow">
+        <img src={appLogo} alt="WRITO Logo" className="w-24 h-24 drop-shadow-2xl" />
+      </div>
+      <h1 className="text-6xl font-black text-white mb-4 tracking-tight">
+        WRITO
+      </h1>
+      <p className="text-indigo-100 text-xl max-w-md mb-12 opacity-80 leading-relaxed">
+        Connect with talented writers in your school. Get your notes handwritten, beautifully.
+      </p>
+      <div className="flex flex-col gap-4 w-full max-w-xs">
+        <PrimaryButton onClick={() => { setRole('student'); setView('auth'); setIsLogin(true); }}>
+          I am a Student
+        </PrimaryButton>
+        <PrimaryButton variant="secondary" onClick={() => { setRole('writer'); setView('auth'); setIsLogin(true); }}>
+          I am a Writer
+        </PrimaryButton>
+      </div>
+      <button 
+        onClick={() => { setRole('admin'); setView('auth'); setIsLogin(true); }}
+        className="mt-8 text-white/40 hover:text-white/70 text-sm transition-colors"
+      >
+        Admin Access
+      </button>
+    </div>
+  );
+
+  const AuthView = () => (
+    <div className="min-h-screen flex items-center justify-center p-6">
+      <GlassCard className="w-full max-w-md p-8">
+        <div className="flex justify-between items-center mb-8">
+          <h2 className="text-3xl font-bold text-white">{isLogin ? 'Welcome Back' : 'Join WRITO'}</h2>
+          <button onClick={() => setView('landing')} className="text-white/50 hover:text-white"><XCircle /></button>
+        </div>
+        
+        {error && (
+          <div className="mb-4 p-3 bg-rose-500/20 border border-rose-500/50 rounded-xl text-rose-200 text-sm text-center">
+            {error}
+          </div>
+        )}
+        
+        <form onSubmit={handleAuth} className="flex flex-col gap-5">
+          {!isLogin && <GlassInput icon={User} name="username" placeholder="Username" required />}
+          <GlassInput icon={Mail} name="email" type="email" placeholder="Gmail Address" required />
+          <GlassInput icon={Lock} name="password" type="password" placeholder="Password" required />
+          
+          {!isLogin && (
+            <div className="flex flex-col gap-2">
+              <label className="text-white/70 text-sm ml-2 font-medium">Select Your School</label>
+              <select name="school" className="w-full bg-white/5 border border-white/10 rounded-2xl py-3 px-4 text-white focus:outline-none focus:ring-2 focus:ring-indigo-500/50 backdrop-blur-sm">
+                {schools.map(s => <option key={s} value={s} className="bg-slate-900">{s}</option>)}
+              </select>
+            </div>
+          )}
+
+          <PrimaryButton type="submit" className="mt-4">
+            {isLogin ? 'Login' : 'Create Account'}
+          </PrimaryButton>
+        </form>
+
+        <p className="mt-6 text-center text-white/60 text-sm">
+          {isLogin ? "Don't have an account?" : "Already have an account?"}
+          <button onClick={() => setIsLogin(!isLogin)} className="ml-2 text-indigo-400 font-bold hover:underline">
+            {isLogin ? 'Sign Up' : 'Login'}
+          </button>
+        </p>
+      </GlassCard>
+    </div>
+  );
+
+  const PolicyView = () => (
+    <div className="min-h-screen flex items-center justify-center p-6">
+      <GlassCard className="w-full max-w-2xl p-10 text-white">
+        <div className="flex items-center gap-4 mb-6">
+          <ShieldCheck className="text-emerald-400" size={40} />
+          <h2 className="text-3xl font-bold">Privacy Policy</h2>
+        </div>
+        <div className="bg-white/5 rounded-2xl p-6 mb-8 max-h-60 overflow-y-auto border border-white/10 leading-relaxed text-white/80">
+          <h3 className="text-xl font-bold text-white mb-4">Mandatory Agreement</h3>
+          <p className="mb-4">Welcome to WRITO. Before using our services, you must acknowledge the following:</p>
+          <ul className="space-y-4">
+            <li className="flex gap-3">
+              <span className="text-emerald-400 font-bold">•</span>
+              <p><strong className="text-white">Financial Responsibility:</strong> WRITO and its owner have no responsibility for payment issues.</p>
+            </li>
+            <li className="flex gap-3">
+              <span className="text-emerald-400 font-bold">•</span>
+              <p>If a student does not pay a writer, the responsibility lies fully with the student. We provide the connection, not the transaction.</p>
+            </li>
+            <li className="flex gap-3">
+              <span className="text-emerald-400 font-bold">•</span>
+              <p>Users must be from the same school to maintain the "Gotong Royong" spirit of teamwork and local trust.</p>
+            </li>
+          </ul>
+        </div>
+        <div className="flex gap-4">
+          <PrimaryButton onClick={acceptPolicy} className="flex-1">I Accept the Policy</PrimaryButton>
+          <PrimaryButton variant="secondary" onClick={logout}>Decline</PrimaryButton>
+        </div>
+      </GlassCard>
+    </div>
+  );
+
+  const StudentDashboard = () => {
+    const filteredWriters = writers.filter(w => 
+      w.school === user.school && 
+      (w.name.toLowerCase().includes(searchTerm.toLowerCase()) || searchTerm === '')
+    );
+
+    return (
+      <div className="p-6 pb-24">
+        <header className="flex justify-between items-center mb-8">
+          <div>
+            <h2 className="text-white text-3xl font-bold">Find Writers</h2>
+            <p className="text-white/50">{user.school}</p>
+          </div>
+          <img src={appLogo} className="w-12 h-12" alt="logo" />
+        </header>
+
+        <div className="relative mb-8">
+          <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-white/40" size={20} />
+          <input 
+            type="text"
+            placeholder="Search by name..."
+            className="w-full bg-white/5 border border-white/10 rounded-2xl py-4 pl-12 pr-4 text-white focus:outline-none focus:ring-2 focus:ring-indigo-500/50"
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+          />
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          {filteredWriters.map(writer => (
+            <GlassCard key={writer.id} className="p-6 group cursor-pointer hover:bg-white/15">
+              <div className="flex items-start justify-between">
+                <div className="flex gap-4">
+                  <div className="w-16 h-16 rounded-2xl bg-indigo-500/20 flex items-center justify-center text-indigo-300 border border-indigo-500/30">
+                    <User size={32} />
+                  </div>
+                  <div>
+                    <h3 className="text-white font-bold text-xl">{writer.name}</h3>
+                    <div className="flex items-center gap-2 text-white/40 text-sm mt-1">
+                      <School size={14} />
+                      {writer.school}
+                    </div>
+                  </div>
+                </div>
+                <div className="text-right">
+                  <span className="text-indigo-400 font-black text-xl">₹{writer.price}</span>
+                  <p className="text-white/30 text-xs">per page</p>
+                </div>
+              </div>
+              <p className="mt-4 text-white/60 text-sm line-clamp-2 italic">"{writer.bio}"</p>
+              <div className="mt-6 flex gap-3">
+                <PrimaryButton className="flex-1 py-2 text-sm">Send Request</PrimaryButton>
+                <button className="p-2 rounded-xl bg-white/5 text-white/50 border border-white/10 hover:text-white"><ImageIcon size={20} /></button>
+              </div>
+            </GlassCard>
+          ))}
+        </div>
+      </div>
+    );
+  };
+
+  const AdminPanel = () => (
+    <div className="p-8 max-w-6xl mx-auto">
+      <div className="flex justify-between items-center mb-10">
+        <div>
+          <h1 className="text-4xl font-black text-white">Admin Dashboard</h1>
+          <p className="text-white/40">Manage schools, users, and monitoring</p>
+        </div>
+        <PrimaryButton variant="secondary" onClick={logout}>Logout</PrimaryButton>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+        <GlassCard className="p-6 col-span-1">
+          <div className="flex justify-between items-center mb-6">
+            <h3 className="text-white font-bold flex items-center gap-2"><School size={20}/> Schools</h3>
+            <button className="p-2 bg-indigo-500/20 text-indigo-300 rounded-lg"><Plus size={18}/></button>
+          </div>
+          <div className="space-y-3">
+            {schools.map(s => (
+              <div key={s} className="flex justify-between items-center bg-white/5 p-3 rounded-xl border border-white/5">
+                <span className="text-white/80 text-sm truncate">{s}</span>
+                <Trash2 size={16} className="text-rose-400 cursor-pointer opacity-50 hover:opacity-100" />
+              </div>
+            ))}
+          </div>
+        </GlassCard>
+
+        <GlassCard className="p-6 lg:col-span-2">
+          <h3 className="text-white font-bold mb-6 flex items-center gap-2"><Settings size={20}/> Platform Settings</h3>
+          <div className="space-y-6">
+            <GlassInput 
+              label="App Logo URL" 
+              value={appLogo} 
+              onChange={(e) => setAppLogo(e.target.value)} 
+            />
+            <div className="grid grid-cols-3 gap-4">
+              <div className="bg-emerald-500/10 p-4 rounded-2xl border border-emerald-500/20 text-center">
+                <div className="text-emerald-400 text-2xl font-black">124</div>
+                <div className="text-white/40 text-xs uppercase font-bold tracking-widest mt-1">Users</div>
+              </div>
+              <div className="bg-indigo-500/10 p-4 rounded-2xl border border-indigo-500/20 text-center">
+                <div className="text-indigo-400 text-2xl font-black">89</div>
+                <div className="text-white/40 text-xs uppercase font-bold tracking-widest mt-1">Tasks</div>
+              </div>
+              <div className="bg-amber-500/10 p-4 rounded-2xl border border-amber-500/20 text-center">
+                <div className="text-amber-400 text-2xl font-black">450</div>
+                <div className="text-white/40 text-xs uppercase font-bold tracking-widest mt-1">Messages</div>
+              </div>
+            </div>
+            <div className="pt-4 border-t border-white/5">
+              <h4 className="text-white/60 text-sm font-bold mb-4 uppercase tracking-widest">Recent Activity</h4>
+              <div className="space-y-4">
+                {[1, 2].map(i => (
+                  <div key={i} className="flex items-center justify-between text-sm">
+                    <div className="flex items-center gap-3">
+                      <div className="w-8 h-8 rounded-full bg-indigo-500/30"></div>
+                      <span className="text-white/80 font-medium">Student_A requested Writer_B</span>
+                    </div>
+                    <span className="text-white/30">2m ago</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        </GlassCard>
+      </div>
+    </div>
+  );
+
+  return (
+    <div className="min-h-screen w-full bg-[#0f172a] overflow-x-hidden font-sans selection:bg-indigo-500/30">
+      {/* Dynamic Background Gradients */}
+      <div className="fixed inset-0 overflow-hidden pointer-events-none">
+        <div className="absolute top-[-10%] left-[-10%] w-[50%] h-[50%] bg-indigo-900/40 blur-[120px] rounded-full animate-pulse" />
+        <div className="absolute bottom-[-10%] right-[-10%] w-[50%] h-[50%] bg-purple-900/30 blur-[120px] rounded-full animate-pulse delay-700" />
+        <div className="absolute top-[20%] right-[10%] w-[30%] h-[30%] bg-cyan-900/20 blur-[100px] rounded-full" />
+      </div>
+
+      <div className="relative z-10 w-full">
+        {view === 'landing' && <LandingView />}
+        {view === 'auth' && <AuthView />}
+        {view === 'policy' && <PolicyView />}
+        
+        {view === 'dashboard' && user?.role === 'student' && (
+          <div className="max-w-4xl mx-auto min-h-screen">
+             <StudentDashboard />
+             {/* Bottom Nav */}
+             <div className="fixed bottom-6 left-1/2 -translate-x-1/2 w-full max-w-sm px-4">
+                <GlassCard className="flex justify-around items-center p-4 rounded-full border-white/10 shadow-indigo-500/10">
+                  <button className="text-indigo-400 p-2"><Search size={24}/></button>
+                  <button className="text-white/40 p-2 hover:text-white/70"><Clock size={24}/></button>
+                  <button className="text-white/40 p-2 hover:text-white/70"><MessageCircle size={24}/></button>
+                  <button onClick={logout} className="text-white/40 p-2 hover:text-rose-400"><LogOut size={24}/></button>
+                </GlassCard>
+             </div>
+          </div>
+        )}
+
+        {view === 'admin' && <AdminPanel />}
+      </div>
+
+      <style dangerouslySetInnerHTML={{ __html: `
+        @keyframes bounce-slow {
+          0%, 100% { transform: translateY(0); }
+          50% { transform: translateY(-15px); }
+        }
+        .animate-bounce-slow {
+          animation: bounce-slow 4s ease-in-out infinite;
+        }
+        select option {
+          background-color: #0f172a;
+          color: white;
+          padding: 10px;
+        }
+        ::-webkit-scrollbar {
+          width: 8px;
+        }
+        ::-webkit-scrollbar-track { background: rgba(255, 255, 255, 0.05); }
+        ::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.1); border-radius: 10px; }
+        ::-webkit-scrollbar-thumb:hover { background: rgba(255, 255, 255, 0.2); }
+      `}} />
+    </div>
+  );
+}
